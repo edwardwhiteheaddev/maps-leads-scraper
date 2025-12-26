@@ -1,0 +1,30 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    env_file:
+      - web/.env.local
+    ports:
+      - "${WEB_PORT:-30005}:3000"
+    environment:
+      WORKER_URL: "http://worker:8000"
+      WORKER_SHARED_SECRET: "${WORKER_SHARED_SECRET:-devsecret}"
+      # Required in production:
+      TURSO_DATABASE_URL: "${TURSO_DATABASE_URL:-}"
+      TURSO_AUTH_TOKEN: "${TURSO_AUTH_TOKEN:-}"
+      NEXTAUTH_SECRET: "${NEXTAUTH_SECRET:-dev-nextauth-secret}"
+      NEXTAUTH_URL: "${NEXTAUTH_URL:-http://localhost:${WEB_PORT:-30005}}"
+    depends_on:
+      - worker
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      WEB_INTERNAL_URL: "http://web:3000"
+      WORKER_SHARED_SECRET: "${WORKER_SHARED_SECRET:-devsecret}"
+      # Optional scraper tuning:
+      # SCRAPER_LIVE_PREVIEW: "0"
+    shm_size: "1gb"
